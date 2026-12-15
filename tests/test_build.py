@@ -126,14 +126,9 @@ if [ "$1" = "--verify" ]; then
     exit 0
 fi
 if [ "$1" = "-d" ]; then
-    destination=
-    previous=
-    for argument in "$@"; do
-        if [ "$previous" = "--entitlements" ]; then destination=$argument; fi
-        previous=$argument
-    done
-    test -n "$destination"
-    cp "$last/.fake-entitlements.plist" "$destination"
+    # Modern codesign emits the plist on stdout with --entitlements -.
+    printf '%s\\n' "$@" | grep -qx -- '-' 
+    cat "$last/.fake-entitlements.plist"
     exit 0
 fi
 exit 2
