@@ -20,13 +20,13 @@ def extract(raw):
     if len(raw) < 32:
         raise ValueError("Mach-O is too short")
     magic = raw[:4]
-    if magic == b"\\xcf\\xfa\\xed\\xfe":
+    if magic == bytes.fromhex("cffaedfe"):
         endian, is64 = "<", True
-    elif magic == b"\\xce\\xfa\\xed\\xfe":
+    elif magic == bytes.fromhex("cefaedfe"):
         endian, is64 = "<", False
-    elif magic == b"\\xfe\\xed\\xfa\\xcf":
+    elif magic == bytes.fromhex("feedfacf"):
         endian, is64 = ">", True
-    elif magic == b"\\xfe\\xed\\xfa\\xce":
+    elif magic == bytes.fromhex("feedface"):
         endian, is64 = ">", False
     else:
         raise ValueError("unsupported Mach-O magic")
