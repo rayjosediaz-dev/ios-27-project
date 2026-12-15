@@ -207,7 +207,9 @@ validate_app() {
     # codesign can output a binary entitlement plist; inspect the plist itself.
     local signed_plist
     signed_plist=$(mktemp "$OUT/signed-entitlements.XXXXXX")
-    codesign -d --entitlements "$signed_plist" "$app_path" >/dev/null 2>&1 || \
+    # Xcode 16 codesign writes entitlements on stdout when using "-".
+    # Capture the raw plist (possibly binary), separate from stderr diagnostics.
+    codesign -d --entitlements - "$app_path" >"$signed_plist" 2>"$OUT/codesign-entitlements.log" || \
         fail "unable to inspect signed entitlements"
     [[ -s "$signed_plist" ]] || fail "signed entitlements are empty"
     plutil -lint "$signed_plist" >/dev/null || \
@@ -215,7 +217,7 @@ validate_app() {
     local signed_groups
     signed_groups=$(/usr/libexec/PlistBuddy -c 'Print :com.apple.security.application-groups' "$signed_plist" 2>/dev/null) || \
         fail "signed app is missing required App Group $APP_GROUP"
-    printf '%s\\n' "$signed_groups" | grep -Fqx "    $APP_GROUP" || \
+    /usr/libexec/PlistBuddy -c 'Print :com.apple.security.application-groups:0' "$signed_plist" 2>/dev/null | grep -Fqx "$APP_GROUP" || \
         fail "signed app is missing required App Group $APP_GROUP"
 }
 
