@@ -187,7 +187,14 @@ if compgen -G "$ROOT/RELEASE_NOTES_*.md" >/dev/null; then
     cp "$ROOT"/RELEASE_NOTES_*.md "$APP/ReleaseNotes/"
 fi
 plutil -convert binary1 "$APP/Info.plist"
-codesign -f -s - --entitlements "$ENTITLEMENTS" "$APP"
+# Force an embedded ad-hoc code signature and retain the requested entitlements.
+# The explicit executable prevents a bundle-only signature when no Xcode project
+# supplies signing metadata.
+codesign --force --sign - --timestamp=none --entitlements "$ENTITLEMENTS" "$APP/WQFiles"
+codesign --force --sign - --timestamp=none --entitlements "$ENTITLEMENTS" "$APP"
+# Verify both the bundle seal and the executable signature before packaging.
+codesign --verify --strict "$APP/WQFiles"
+codesign --verify --deep --strict "$APP"
 
 validate_app() {
     local app_path=$1
