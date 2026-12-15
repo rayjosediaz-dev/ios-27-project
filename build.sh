@@ -204,10 +204,18 @@ validate_app() {
     [[ "$(plist_value MinimumOSVersion "$app_path/Info.plist")" == "$EXPECTED_MINIMUM_OS" ]] || \
         fail "minimum OS does not match source metadata"
     codesign --verify --deep --strict "$app_path"
-    local signed_entitlements
-    signed_entitlements=$(codesign -d --entitlements :- "$app_path" 2>&1) || \
+    # codesign can output a binary entitlement plist; inspect the plist itself.
+    local signed_plist
+    signed_plist=$(mktemp "$OUT/signed-entitlements.XXXXXX")
+    codesign -d --entitlements "$signed_plist" "$app_path" >/dev/null 2>&1 || \
         fail "unable to inspect signed entitlements"
-    [[ "$signed_entitlements" == *"$APP_GROUP"* ]] || \
+    [[ -s "$signed_plist" ]] || fail "signed entitlements are empty"
+    plutil -lint "$signed_plist" >/dev/null || \
+        fail "signed app contains invalid entitlements"
+    local signed_groups
+    signed_groups=$(/usr/libexec/PlistBuddy -c 'Print :com.apple.security.application-groups' "$signed_plist" 2>/dev/null) || \
+        fail "signed app is missing required App Group $APP_GROUP"
+    printf '%s\\n' "$signed_groups" | grep -Fqx "    $APP_GROUP" || \
         fail "signed app is missing required App Group $APP_GROUP"
 }
 
