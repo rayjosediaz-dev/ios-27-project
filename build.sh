@@ -204,20 +204,18 @@ validate_app() {
     [[ "$(plist_value MinimumOSVersion "$app_path/Info.plist")" == "$EXPECTED_MINIMUM_OS" ]] || \
         fail "minimum OS does not match source metadata"
     codesign --verify --deep --strict "$app_path"
-    # codesign can output a binary entitlement plist; inspect the plist itself.
+    # Xcode's codesign can return zero bytes from the display command.
+    # Validate entitlements embedded in the signed Mach-O instead.
     local signed_plist
     signed_plist=$(mktemp "$OUT/signed-entitlements.XXXXXX")
-    # Xcode 16 codesign writes entitlements on stdout when using "-".
-    # Capture the raw plist (possibly binary), separate from stderr diagnostics.
-    codesign -d --entitlements - "$app_path" >"$signed_plist" 2>"$OUT/codesign-entitlements.log" || \
-        fail "unable to inspect signed entitlements"
+    /usr/bin/python3 "$ROOT/scripts/extract_signed_entitlements.py" "$app_path/WQFiles" "$signed_plist" || \
+        fail "unable to extract signed entitlements from executable"
     [[ -s "$signed_plist" ]] || fail "signed entitlements are empty"
-    plutil -lint "$signed_plist" >/dev/null || \
-        fail "signed app contains invalid entitlements"
-    local signed_groups
-    signed_groups=$(/usr/libexec/PlistBuddy -c 'Print :com.apple.security.application-groups' "$signed_plist" 2>/dev/null) || \
+    plutil -lint "$signed_plist" >/dev/null || fail "signed app contains invalid entitlements"
+    local signed_group
+    signed_group=$(/usr/libexec/PlistBuddy -c 'Print :com.apple.security.application-groups:0' "$signed_plist" 2>/dev/null) || \
         fail "signed app is missing required App Group $APP_GROUP"
-    /usr/libexec/PlistBuddy -c 'Print :com.apple.security.application-groups:0' "$signed_plist" 2>/dev/null | grep -Fqx "$APP_GROUP" || \
+    [[ "$signed_group" == "$APP_GROUP" ]] || \
         fail "signed app is missing required App Group $APP_GROUP"
 }
 
