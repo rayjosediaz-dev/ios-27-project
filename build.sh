@@ -208,7 +208,8 @@ validate_app() {
     # Validate entitlements embedded in the signed Mach-O instead.
     local signed_plist
     signed_plist=$(mktemp "$OUT/signed-entitlements.XXXXXX")
-    /usr/bin/python3 "$ROOT/scripts/extract_signed_entitlements.py" "$app_path/WQFiles" "$signed_plist" || \
+    local extractor="${WQ_TEST_ENTITLEMENTS_EXTRACTOR:-$ROOT/scripts/extract_signed_entitlements.py}"
+    /usr/bin/python3 "$extractor" "$app_path/WQFiles" "$signed_plist" || \
         fail "unable to extract signed entitlements from executable"
     [[ -s "$signed_plist" ]] || fail "signed entitlements are empty"
     plutil -lint "$signed_plist" >/dev/null || fail "signed app contains invalid entitlements"
