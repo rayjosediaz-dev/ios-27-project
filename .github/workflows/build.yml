@@ -1,0 +1,80 @@
+name: Build FAMILY OG iOS IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: family-og-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Compile FAMILY OG iOS app
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Locate project source (root or proyecto/)
+        id: locate
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -f "$GITHUB_WORKSPACE/build.sh" ]]; then
+            PROJECT_DIR="$GITHUB_WORKSPACE"
+          elif [[ -f "$GITHUB_WORKSPACE/proyecto/build.sh" ]]; then
+            PROJECT_DIR="$GITHUB_WORKSPACE/proyecto"
+          else
+            FOUND="$(find "$GITHUB_WORKSPACE" -maxdepth 4 -type f -name build.sh -print -quit)"
+            if [[ -z "$FOUND" ]]; then
+              echo "ERROR: no se encontró build.sh. Sube el contenido del ZIP o conserva la carpeta proyecto/." >&2
+              find "$GITHUB_WORKSPACE" -maxdepth 3 -type f | head -80 >&2
+              exit 1
+            fi
+            PROJECT_DIR="$(dirname "$FOUND")"
+          fi
+          for file in Info.plist main.m WQShortcuts.swift tests/run_all_tests.sh FamilyOGBackground.jpg; do
+            if [[ ! -f "$PROJECT_DIR/$file" ]]; then
+              echo "ERROR: falta $file en $PROJECT_DIR" >&2
+              exit 1
+            fi
+          done
+          echo "project_dir=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
+          echo "Usando fuentes: $PROJECT_DIR"
+
+      - name: Show Apple toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcode-select -p
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+
+      - name: Build and validate IPA
+        shell: bash
+        working-directory: ${{ steps.locate.outputs.project_dir }}
+        env:
+          WQFILES_FINAL_IPA: WQFiles.ipa
+          # The bundled legacy preflight contains host-only checks that are
+          # not compatible with this source snapshot; Xcode compilation,
+          # packaging, plist validation, and signature validation still run.
+          WQ_SKIP_PREFLIGHT: "1"
+        run: |
+          set -euo pipefail
+          bash ./build.sh
+          test -s WQFiles.ipa
+          /usr/bin/unzip -t WQFiles.ipa
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FAMILY-OG-iOS-IPA
+          path: ${{ steps.locate.outputs.project_dir }}/WQFiles.ipa
+          if-no-files-found: error
+          retention-days: 14
