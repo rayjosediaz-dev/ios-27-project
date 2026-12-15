@@ -127,7 +127,8 @@ if [ "$1" = "--verify" ]; then
 fi
 if [ "$1" = "-d" ]; then
     # Modern codesign emits the plist on stdout with --entitlements -.
-    printf '%s\\n' "$@" | grep -qx -- '-' 
+    test "$2" = "--entitlements"
+    test "$3" = "-"
     cat "$last/.fake-entitlements.plist"
     exit 0
 fi
