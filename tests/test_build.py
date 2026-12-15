@@ -179,6 +179,18 @@ class StagedBuildTests(unittest.TestCase):
         environment = os.environ.copy()
         environment["PATH"] = f"{fake_bin}:{environment['PATH']}"
         environment["FAKE_SDK"] = str(fake_sdk)
+        # The simulated binary has no real Mach-O signature. This fixture
+        # reads the entitlements recorded by fake codesign, including when
+        # FAKE_DROP_GROUP intentionally removes the App Group.
+        fake_extractor = directory / "fake-entitlements-extractor.py"
+        fake_extractor.write_text(
+            "import pathlib, sys\\n"
+            "app = pathlib.Path(sys.argv[1]).parent\\n"
+            "pathlib.Path(sys.argv[2]).write_bytes("
+            "(app / '.fake-entitlements.plist').read_bytes())\\n",
+            encoding="utf-8",
+        )
+        environment["WQ_TEST_ENTITLEMENTS_EXTRACTOR"] = str(fake_extractor)
         environment["WQ_SKIP_PREFLIGHT"] = "1"
         return environment
 
