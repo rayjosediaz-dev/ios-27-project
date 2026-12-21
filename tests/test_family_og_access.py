@@ -27,16 +27,18 @@ class FamilyOGAccessContractTests(unittest.TestCase):
         self.assertIn('viewDidAppear:', self.feature)
         self.assertIn('if (approved) { [strongSelf openMenu]; return; }', self.feature)
 
-    def test_only_route_button_in_new_menu(self):
-        menu = self.feature.split('@implementation WQFamilyOGRouteViewController')[1].split('@end')[0]
-        self.assertEqual(menu.count('setTitle:@"IR A RUTA"'), 1)
-        self.assertIn('wq_go_to_path_prefill', menu)
-        self.assertIn('wq_open_file', menu)
-        self.assertIn('WQDirViewController', menu)
+    def test_only_apps_in_new_menu(self):
+        menu = self.source.split('@implementation WQPrismTabController')[1].split('@end')[0]
+        self.assertIn('WQAppsViewController *apps = [WQAppsViewController new]', menu)
+        self.assertIn('self.viewControllers = @[appsNav];', menu)
+        self.assertIn('UIViewController *menu = [WQPrismTabController new];', self.feature)
+        self.assertNotIn('WQFamilyOGRouteViewController', self.source)
+        self.assertNotIn('setTitle:@"IR A RUTA"', self.feature)
 
     def test_original_background_kept(self):
         self.assertTrue((ROOT / 'FamilyOGBackground.jpg').is_file())
-        self.assertGreater(self.feature.count('FamilyOGBackground'), 1)
+        self.assertIn('FamilyOGBackground', self.feature)
+        self.assertIn('FamilyOGBackground', (ROOT / 'WQApps.m').read_text())
 
 
 if __name__ == '__main__':

@@ -8546,83 +8546,6 @@ static NSString *wq_family_device_id(void)
     return wq_family_secret_write(@"device-id", deviceID) ? deviceID : nil;
 }
 
-// Mirrors the pre-existing Go to Path navigation behaviour without exposing the
-// original multi-option menu. This does not alter path access or file handling.
-@interface WQFamilyOGRouteViewController : UIViewController
-@end
-
-@implementation WQFamilyOGRouteViewController
-
-- (void)viewDidLoad
-{
-    [super viewDidLoad];
-    self.title = @"FAMILY OG";
-    self.view.backgroundColor = UIColor.blackColor;
-    UIImage *image = [UIImage imageWithContentsOfFile:
-        [NSBundle.mainBundle pathForResource:@"FamilyOGBackground" ofType:@"jpg"]];
-    UIImageView *backdrop = [[UIImageView alloc] initWithImage:image];
-    backdrop.frame = self.view.bounds;
-    backdrop.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
-    backdrop.contentMode = UIViewContentModeScaleAspectFill;
-    [self.view addSubview:backdrop];
-    UIView *shade = [[UIView alloc] initWithFrame:self.view.bounds];
-    shade.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
-    shade.backgroundColor = [UIColor colorWithWhite:0 alpha:0.34];
-    [self.view addSubview:shade];
-    UIButton *route = [UIButton buttonWithType:UIButtonTypeSystem];
-    [route setTitle:@"IR A RUTA" forState:UIControlStateNormal];
-    [route setTitleColor:UIColor.whiteColor forState:UIControlStateNormal];
-    route.titleLabel.font = [UIFont systemFontOfSize:24 weight:UIFontWeightBlack];
-    route.backgroundColor = [UIColor colorWithRed:0.91 green:0.25 blue:0.31 alpha:0.96];
-    route.layer.cornerRadius = 24;
-    route.layer.borderWidth = 1.5;
-    route.layer.borderColor = [UIColor colorWithRed:1 green:0.40 blue:0.44 alpha:1].CGColor;
-    route.translatesAutoresizingMaskIntoConstraints = NO;
-    [route addTarget:self action:@selector(goToPath) forControlEvents:UIControlEventTouchUpInside];
-    [self.view addSubview:route];
-    UILayoutGuide *safe = self.view.safeAreaLayoutGuide;
-    [NSLayoutConstraint activateConstraints:@[
-        [route.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor constant:34],
-        [route.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor constant:-34],
-        [route.centerYAnchor constraintEqualToAnchor:safe.centerYAnchor constant:55],
-        [route.heightAnchor constraintEqualToConstant:88]
-    ]];
-}
-
-- (void)goToPath
-{
-    UIAlertController *alert = wq_alert_controller(@"Go to Path", @"A folder or file path", UIAlertControllerStyleAlert);
-    [alert addTextFieldWithConfigurationHandler:^(UITextField *f) {
-        wq_go_to_path_prefill(f);
-        f.autocapitalizationType = UITextAutocapitalizationTypeNone;
-        f.autocorrectionType = UITextAutocorrectionTypeNo;
-        f.clearButtonMode = UITextFieldViewModeAlways;
-    }];
-    [alert addAction:wq_alert_action(@"Cancel", UIAlertActionStyleCancel, nil)];
-    [alert addAction:wq_alert_action(@"Open", UIAlertActionStyleDefault, ^(UIAlertAction *__unused a) {
-        NSString *path = alert.textFields.firstObject.text.stringByStandardizingPath;
-        if (![path hasPrefix:@"/"]) return;
-        [NSUserDefaults.standardUserDefaults setObject:path forKey:kWQLastGoToPathPref];
-        dispatch_async(wq_io(), ^{
-            struct stat st;
-            BOOL exists = wq_stat(path, &st);
-            BOOL isDir = exists && S_ISDIR(st.st_mode);
-            if (exists && S_ISLNK(st.st_mode)) {
-                struct stat target;
-                isDir = stat(path.fileSystemRepresentation, &target) == 0 && S_ISDIR(target.st_mode);
-            }
-            dispatch_async(dispatch_get_main_queue(), ^{
-                if (!exists) { wq_alert(self, @"Not found", path); return; }
-                if (!isDir) { wq_open_file(self.navigationController, path, NO, WQOpenAuto); return; }
-                [self.navigationController pushViewController:[[WQDirViewController alloc] initWithPath:path title:nil]
-                                                     animated:YES];
-            });
-        });
-    })];
-    [self presentViewController:alert animated:YES completion:nil];
-}
-@end
-
 @interface WQFamilyOGGateViewController : UIViewController <UITextFieldDelegate>
 @property (nonatomic, strong) UITextField *keyField;
 @property (nonatomic, strong) UILabel *statusLabel;
@@ -8794,7 +8717,7 @@ static NSString *wq_family_device_id(void)
     [self.keyField resignFirstResponder];
     UIWindow *window = self.view.window;
     if (!window) return;
-    UIViewController *menu = [[WQNavigationController alloc] initWithRootViewController:[WQFamilyOGRouteViewController new]];
+    UIViewController *menu = [WQPrismTabController new];
     [UIView transitionWithView:window duration:0.35 options:UIViewAnimationOptionTransitionCrossDissolve
                     animations:^{ window.rootViewController = menu; }
                     completion:nil];

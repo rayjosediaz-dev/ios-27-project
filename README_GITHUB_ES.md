@@ -12,9 +12,8 @@ Este repositorio compila el código de WQ Files con el script `build.sh`. **No u
 
 ## Qué compila
 
-- La app y su icono aparecen como FAMILY OG; la imagen FAMILY OG se usa en la entrada de key y como fondo del menú IR A RUTA.
-- El menú principal muestra únicamente **IR A RUTA**; reproduce la función original de ir a una ruta, incluido el cuadro de diálogo, las comprobaciones del archivo/directorio y la navegación. No se muestran el navegador Apps ni las opciones anteriores.
-- Los archivos del navegador original permanecen en el proyecto para no alterar innecesariamente la compilación; no son opciones visibles en el menú FAMILY OG.
+- La app y su icono aparecen como FAMILY OG; la imagen FAMILY OG se usa en la entrada de key y como fondo del navegador de aplicaciones.
+- Tras validar la key, el menú principal abre directamente **Apps**. Se conserva el navegador de aplicaciones y su navegación; el menú intermedio IR A RUTA ya no se muestra.
 - La validación local de demostración fue eliminada. La pantalla de acceso usa únicamente `POST https://panther-servidor.onrender.com/v1/activate` y `GET https://panther-servidor.onrender.com/v1/license/status`, endpoints que ya existen en `ultimo-server`.
 - El script genera un IPA con firma ad-hoc para pruebas/re-firma. No es un IPA firmado con tu certificado personal de distribución.
 
@@ -41,8 +40,8 @@ El entorno de esta sesión no dispone de Xcode/macOS, así que no puedo certific
 
 ## Archivos modificados
 
-- `main.m`: sustitución de la key de demostración por HTTPS + Keychain, revalidación de licencias y menú con solo IR A RUTA. La lógica original de Go to Path se conserva en el nuevo menú.
+- `main.m`: sustitución de la key de demostración por HTTPS + Keychain, revalidación de licencias y menú con acceso directo a Apps, sin pantalla intermedia IR A RUTA.
 - `README_GITHUB_ES.md`: instrucciones actualizadas y limitaciones.
-- `previews/acceso.png` y `previews/menu.png`: representaciones estáticas de las dos pantallas, NO capturas de una app compilada.
+- `previews/acceso.png` y `previews/menu.png`: representaciones históricas de las pantallas anteriores, NO capturas de una app compilada.
 
 **Sin cambios**: `build.sh`, `.github/workflows/build.yml`, `Info.plist`, imagen `FamilyOGBackground.jpg`, iconos, servidor Render, bot, base de datos y panel administrativo.
