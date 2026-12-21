@@ -63,6 +63,8 @@ check_shortcut_actions() {
     [[ "$count" -gt 0 ]] || fail "WQShortcuts.swift declares no Shortcuts actions"
 }
 
+[[ "$(plist_value CFBundleExecutable Info.plist)" == "WQFiles" ]] || \
+    fail "Info.plist CFBundleExecutable must match WQFiles"
 EXPECTED_BUNDLE_ID=$(plist_value CFBundleIdentifier Info.plist)
 EXPECTED_VERSION=$(plist_value CFBundleShortVersionString Info.plist)
 EXPECTED_BUILD=$(plist_value CFBundleVersion Info.plist)
@@ -200,6 +202,8 @@ validate_app() {
     local app_path=$1
     [[ -x "$app_path/WQFiles" ]] || fail "missing executable in $app_path"
     [[ -f "$app_path/Info.plist" ]] || fail "missing Info.plist in $app_path"
+    [[ "$(plist_value CFBundleExecutable "$app_path/Info.plist")" == "WQFiles" ]] || \
+        fail "packaged CFBundleExecutable does not match WQFiles"
     [[ -f "$app_path/Metadata.appintents/extract.actionsdata" ]] || fail "missing Shortcuts metadata in $app_path"
     check_shortcut_actions "$app_path"
     [[ "$(plist_value CFBundleIdentifier "$app_path/Info.plist")" == "$EXPECTED_BUNDLE_ID" ]] || \

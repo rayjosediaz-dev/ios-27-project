@@ -151,6 +151,11 @@ exec /usr/bin/unzip "$@"
 
 
 class DeclaredTypeTests(unittest.TestCase):
+    def test_bundle_executable_matches_build_output(self):
+        with (ROOT / "Info.plist").open("rb") as plist_file:
+            info = plistlib.load(plist_file)
+        self.assertEqual(info["CFBundleExecutable"], "WQFiles")
+
     def test_apps_manager_backups_are_imported_as_zip(self):
         # Import as Backup's picker offers ZIPs; an .adbk is one (issue #19).
         with (ROOT / "Info.plist").open("rb") as plist_file:
@@ -330,6 +335,7 @@ class StagedBuildTests(unittest.TestCase):
                 for name in notes:
                     self.assertIn(f"Payload/WQFiles.app/ReleaseNotes/{name}", archive.namelist())
                 info = plistlib.loads(archive.read("Payload/WQFiles.app/Info.plist"))
+                self.assertIn(f'Payload/WQFiles.app/{info["CFBundleExecutable"]}', archive.namelist())
                 self.assertEqual(info["CFBundleIcons"]["CFBundlePrimaryIcon"]["CFBundleIconName"], "AppIcon")
                 self.assertNotIn("CFBundleIcons~ipad", info)
 
